@@ -2,10 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "web": {
-      "root": "apps/web",
-      "env": {
-        "NEXT_PUBLIC_API_URL": "/api/v1"
-      }
+      "root": "apps/web"
     },
     "api": {
       "root": "apps/api",
