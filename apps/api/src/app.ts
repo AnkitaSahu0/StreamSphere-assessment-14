@@ -21,6 +21,7 @@ import { analyticsRouter } from './modules/analytics/analytics.router.js';
 import { opsRouter } from './modules/ops/ops.router.js';
 import { cdnRouter } from './modules/cdn/cdn.router.js';
 import { notFound } from './utils/errors.js';
+import { ensureInitialized } from './bootstrap.js';
 
 export function createApp() {
   const app = express();
@@ -75,3 +76,15 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+const defaultApp = express();
+const initializedCore = createApp();
+
+defaultApp.use((_req, _res, next) => {
+  ensureInitialized()
+    .then(() => next())
+    .catch((err) => next(err));
+});
+defaultApp.use(initializedCore);
+
+export default defaultApp;
