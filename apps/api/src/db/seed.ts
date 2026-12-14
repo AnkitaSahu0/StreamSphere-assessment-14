@@ -1,17 +1,13 @@
 import bcrypt from 'bcryptjs';
 import { execFileSync } from 'node:child_process';
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { v4 as uuidv4 } from 'uuid';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { sha256 } from '../utils/crypto.js';
 import { type DbClient, initDb } from './index.js';
 import { runMigrations } from './migrate.js';
-
-const require = createRequire(import.meta.url);
 
 function getFfmpegPath(): string | null {
   try {
@@ -24,10 +20,9 @@ function getFfmpegPath(): string | null {
 }
 
 function getBundledSampleMp4(): string | null {
-  const __dir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
-    path.join(__dir, 'assets', 'sample.mp4'),
-    path.resolve(__dir, '../../src/db/assets/sample.mp4')
+    path.join(__dirname, 'assets', 'sample.mp4'),
+    path.resolve(__dirname, '../../src/db/assets/sample.mp4')
   ];
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;
@@ -674,7 +669,7 @@ export async function seedDatabase(db: DbClient) {
   logger.info('StreamSphere seed complete', { titles: SEED_TITLES.length, users: accounts.length });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (require.main === module) {
   (async () => {
     const db = await initDb();
     await runMigrations(db);
