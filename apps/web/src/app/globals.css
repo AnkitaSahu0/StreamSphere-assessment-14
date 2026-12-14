@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: 'Segoe UI Variable Display', 'SF Pro Display', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Segoe UI Variable Text', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, monospace;
+  --bg-canvas: #08090c;
+  --bg-surface: #111319;
+  --bg-elevated: #171a22;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f4f2ed;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --accent-primary: #e5382b;
+  --accent-primary-hover: #f0493c;
+  --accent-amber: #f59e0b;
+  --accent-emerald: #10b981;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0c0e13;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #262b36;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3b4252;
+}
+
+.font-display {
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.cinema-card {
+  background: linear-gradient(180deg, rgba(25, 29, 38, 0.9) 0%, rgba(15, 18, 24, 0.95) 100%);
+  border: 1px solid var(--border-subtle);
+}
+
+.cinema-card:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
