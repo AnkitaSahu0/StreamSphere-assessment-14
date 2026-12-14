@@ -45,7 +45,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#08090C]/90 backdrop-blur-md">
+    <header className="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.08] bg-[#08090C]/95 backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-7">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
@@ -209,7 +209,7 @@ export function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="lg:hidden border-t border-white/[0.08] bg-[#0C0E13] px-4 py-4 space-y-3">
+        <div className="lg:hidden max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-white/[0.08] bg-[#0C0E13] px-4 py-4 space-y-3">
           <form onSubmit={handleSearch} className="relative">
             <Search className="h-4 w-4 text-[#6B7280] absolute left-3 top-2.5 pointer-events-none" />
             <input
