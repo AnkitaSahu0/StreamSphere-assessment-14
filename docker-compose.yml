@@ -1,0 +1,131 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: streamsphere
+      POSTGRES_USER: streamsphere
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-streamsphere_dev_pw}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U streamsphere"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  media-service:
+    build:
+      context: ./services/media-service
+    environment:
+      MEDIA_SERVICE_SHARED_KEY: ${MEDIA_SERVICE_SHARED_KEY:-replace-with-internal-service-key}
+    ports:
+      - "8001:8001"
+    volumes:
+      - media_objects:/app/storage/objects
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      API_PORT: 4000
+      DATABASE_URL: postgresql://streamsphere:${POSTGRES_PASSWORD:-streamsphere_dev_pw}@postgres:5432/streamsphere
+      REDIS_URL: redis://redis:6379
+      MEDIA_SERVICE_URL: http://media-service:8001
+      MEDIA_SERVICE_SHARED_KEY: ${MEDIA_SERVICE_SHARED_KEY:-replace-with-internal-service-key}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-replace-with-32-char-access-secret-key}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-replace-with-32-char-refresh-secret-key}
+      PLAYBACK_SIGNING_SECRET: ${PLAYBACK_SIGNING_SECRET:-replace-with-32-char-playback-hmac-secret}
+      CDN_SIGNING_SECRET: ${CDN_SIGNING_SECRET:-replace-with-32-char-cdn-hmac-secret}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-replace-with-32-char-webhook-hmac-secret}
+      CORS_ORIGINS: http://localhost:3000,https://streamsphere.local
+      STORAGE_ROOT: /app/storage/objects
+    ports:
+      - "4000:4000"
+    volumes:
+      - media_objects:/app/storage/objects
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      media-service:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ["node", "apps/api/dist/worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://streamsphere:${POSTGRES_PASSWORD:-streamsphere_dev_pw}@postgres:5432/streamsphere
+      REDIS_URL: redis://redis:6379
+      MEDIA_SERVICE_URL: http://media-service:8001
+      MEDIA_SERVICE_SHARED_KEY: ${MEDIA_SERVICE_SHARED_KEY:-replace-with-internal-service-key}
+      STORAGE_ROOT: /app/storage/objects
+    volumes:
+      - media_objects:/app/storage/objects
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/streamsphere.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+      - api
+
+volumes:
+  pgdata:
+  redisdata:
+  media_objects:

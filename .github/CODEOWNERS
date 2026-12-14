@@ -1,0 +1,6 @@
+# StreamSphere Ownership
+/apps/api/src/modules/playback/ @media-ops-team
+/apps/api/src/modules/auth/ @security-team
+/apps/api/src/db/migrations/ @database-reviewers
+/services/media-service/ @media-pipeline-team
+/apps/web/ @frontend-team

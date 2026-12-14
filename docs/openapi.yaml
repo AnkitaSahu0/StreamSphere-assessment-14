@@ -1,0 +1,212 @@
+openapi: 3.1.0
+info:
+  title: StreamSphere Platform REST API
+  version: 1.0.0
+  description: >
+    Video Content, Playback Entitlements, Media Processing & Subscription Platform API.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local Development API
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+        requestId: { type: string }
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        '200': { description: Service alive }
+  /ready:
+    get:
+      summary: Readiness check (DB, cache, media service)
+      responses:
+        '200': { description: Dependencies healthy }
+        '503': { description: Dependency unavailable }
+  /auth/register:
+    post:
+      summary: Register a new viewer account
+      responses:
+        '201': { description: Account created with initial Free tier }
+        '409': { description: Email already registered }
+  /auth/login:
+    post:
+      summary: Authenticate user and issue access & refresh tokens
+      responses:
+        '200': { description: Authenticated session }
+        '401': { description: Invalid credentials }
+  /auth/refresh:
+    post:
+      summary: Rotate refresh token and issue new access token
+      responses:
+        '200': { description: New token pair }
+        '401': { description: Revoked or expired refresh token }
+  /auth/logout:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Revoke current access and refresh tokens
+      responses:
+        '200': { description: Logged out }
+  /auth/me:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Get current user, subscription, and active entitlement
+      responses:
+        '200': { description: Profile details }
+  /catalog/titles:
+    get:
+      summary: List, search, filter, and paginate catalog titles
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string, enum: [film, series, documentary, short] }
+        - name: genre
+          in: query
+          schema: { type: string }
+        - name: tier
+          in: query
+          schema: { type: integer }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 12 }
+      responses:
+        '200': { description: Paginated catalog list }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Create a new draft catalog title (Content Editor / Administrator)
+      responses:
+        '201': { description: Draft title created }
+        '403': { description: Forbidden }
+  /catalog/titles/{slugOrId}:
+    get:
+      summary: Get full title metadata, assets, renditions, and user progress
+      parameters:
+        - name: slugOrId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Title details }
+        '404': { description: Not found }
+  /catalog/titles/{id}/publish:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Publish a draft title
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Published }
+  /media/upload:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Upload source video file and enqueue idempotent processing job
+      responses:
+        '201': { description: Asset stored and job queued }
+        '400': { description: Invalid media format or empty upload }
+  /media/jobs:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List media transcoding & validation jobs
+      responses:
+        '200': { description: Job list }
+  /media/jobs/{id}/retry:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Retry a failed or dead-letter media processing job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Job re-executed }
+  /playback/authorize:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Authorize playback, enforce subscription entitlement & concurrent device limits
+      responses:
+        '200': { description: Playback token and signed CDN URLs issued }
+        '403': { description: Subscription inactive or tier upgrade required }
+        '409': { description: Concurrent device limit reached }
+  /playback/heartbeat:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Sync playback progress and re-verify live subscription state
+      responses:
+        '200': { description: Progress synced and token refreshed }
+        '403': { description: Subscription inactive mid-stream }
+  /playback/verify-link:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Verify playback token and prevent one-time ticket replay or expired-subscriber replay
+      responses:
+        '200': { description: Link valid }
+        '401': { description: Replay detected or session closed }
+        '403': { description: Expired subscriber blocked }
+  /playback/history:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve user watch history and resume positions
+      responses:
+        '200': { description: Watch history list }
+  /playlists:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List current user playlists
+      responses:
+        '200': { description: Playlists }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Create playlist
+      responses:
+        '201': { description: Playlist created }
+  /subscriptions/plans:
+    get:
+      summary: List subscription plans
+      responses:
+        '200': { description: Plans }
+  /subscriptions/checkout:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Complete idempotent sandbox subscription checkout
+      responses:
+        '201': { description: Plan activated }
+  /subscriptions/webhooks/payments:
+    post:
+      summary: HMAC-signed payment webhook receiver with idempotency
+      responses:
+        '200': { description: Event processed }
+        '401': { description: Invalid HMAC signature }
+  /analytics/recommendations:
+    get:
+      summary: Personalized content ranking with cold-start fallback
+      responses:
+        '200': { description: Ranked recommendations }
+  /ops/incidents:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List incident simulation states
+      responses:
+        '200': { description: Incident flags }
